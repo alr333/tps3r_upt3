@@ -3,9 +3,11 @@
 import { useState } from 'react'
 import { Eye, EyeOff, LogIn, ShieldCheck } from 'lucide-react'
 import { authenticateUser, DEMO_ACCOUNTS } from '../data/auth.js'
+import { useAppState } from '../data/AppStateContext.jsx'
 import { Badge, Button, Card, ValidationMessage } from './shared.jsx'
 
 export default function LoginPage({ onLoginSuccess }) {
+  const { systemSettings } = useAppState()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -24,7 +26,7 @@ export default function LoginPage({ onLoginSuccess }) {
 
     setFieldErrors({})
     setFormError('')
-    onLoginSuccess(result.session)
+    onLoginSuccess(result.session, result.users)
   }
 
   const fillDemoAccount = (account) => {
@@ -41,8 +43,8 @@ export default function LoginPage({ onLoginSuccess }) {
           <div className="login-brand">
             <span className="brand-mark" aria-hidden="true">T</span>
             <div>
-              <strong>TPS3R Site Intelligence</strong>
-              <span>UPT III Pengelolaan Sampah Wilayah III Ciawi — DLH Kabupaten Bogor</span>
+              <strong>{systemSettings.appName}</strong>
+              <span>{systemSettings.agencyName}</span>
             </div>
           </div>
           <Badge tone="warning">Autentikasi simulasi</Badge>

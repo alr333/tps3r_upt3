@@ -3,7 +3,11 @@
 import { CRITERIA_CODES, normalizeAlternative, validateAlternative, validateWeights } from './dataModel.js'
 import { criteria } from './seedAlternatives.js'
 
-export function calculateTopsis(alternatives, weights) {
+export function calculateTopsis(alternatives, weights, criteriaList = criteria) {
+  const activeCriteria = Array.isArray(criteriaList) && criteriaList.length === CRITERIA_CODES.length
+    ? criteriaList
+    : criteria
+
   const weightValidation = validateWeights(weights)
   if (!weightValidation.valid) {
     return { valid: false, errors: { weights: weightValidation.errors } }
@@ -62,7 +66,7 @@ export function calculateTopsis(alternatives, weights) {
 
   const idealPositive = {}
   const idealNegative = {}
-  for (const criterion of criteria) {
+  for (const criterion of activeCriteria) {
     const values = weightedMatrix.map((row) => row.values[criterion.id])
     if (criterion.type === 'benefit') {
       idealPositive[criterion.id] = Math.max(...values)

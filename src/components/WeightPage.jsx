@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react'
 import { Badge, Button, Card, Toast, ValidationMessage } from './shared.jsx'
 import { useAppState } from '../data/AppStateContext.jsx'
-import { criteria, defaultWeights } from '../data/seedAlternatives.js'
+import { defaultWeights } from '../data/seedAlternatives.js'
 import { validateWeights } from '../data/dataModel.js'
 import { invalidateAnalysisSnapshot } from '../data/localStorage.js'
 
 export default function WeightPage() {
-  const { state, setState } = useAppState()
+  const { state, setState, criteriaDefs, can, recordAudit } = useAppState()
+  const canManageWeights = can('manage_weights')
   const [draft, setDraft] = useState(state.weights)
   const [notice, setNotice] = useState('')
 
@@ -22,23 +23,40 @@ export default function WeightPage() {
 
   const saveWeights = (event) => {
     event.preventDefault()
-    if (!result.valid) return
+    if (!canManageWeights || !result.valid) return
 
     setState((current) => ({ ...current, weights: result.weights }))
     invalidateAnalysisSnapshot()
+    recordAudit({
+      action: 'Ubah Bobot Kriteria',
+      module: 'Pengaturan SPK',
+      details: `Bobot diperbarui: ${Object.entries(result.weights).map(([k, v]) => `${k}=${v}`).join(', ')}.`,
+    })
     setNotice('Bobot kriteria berhasil disimpan.')
   }
 
   const resetWeights = () => {
+    if (!canManageWeights) return
     setDraft({ ...defaultWeights })
     setState((current) => ({ ...current, weights: { ...defaultWeights } }))
     invalidateAnalysisSnapshot()
+    recordAudit({
+      action: 'Reset Bobot Default',
+      module: 'Pengaturan SPK',
+      details: 'Bobot kriteria C1–C5 dikembalikan ke nilai default.',
+    })
     setNotice('Bobot berhasil dikembalikan ke nilai default.')
   }
 
   return (
     <Card className="weight-card">
       {notice && <Toast>{notice}</Toast>}
+      {!canManageWeights && (
+        <div className="role-readonly-banner">
+          <Badge tone="neutral">Mode Lihat</Badge>
+          <span>Perubahan bobot kriteria hanya diizinkan bagi role dengan hak akses Pengaturan Bobot (Super Admin).</span>
+        </div>
+      )}
       <form onSubmit={saveWeights}>
         <div className="weight-summary">
           <strong>Total bobot</strong>
@@ -49,7 +67,7 @@ export default function WeightPage() {
         {result.errors.total && <ValidationMessage>{result.errors.total}</ValidationMessage>}
 
         <div className="weight-grid">
-          {criteria.map((criterion) => (
+          {criteriaDefs.map((criterion) => (
             <div className="weight-field" key={criterion.id}>
               <div className="weight-heading">
                 <div>
@@ -67,6 +85,7 @@ export default function WeightPage() {
                   min="0"
                   max="1"
                   step="0.01"
+                  disabled={!canManageWeights}
                   value={draft[criterion.id] ?? ''}
                   onChange={(event) => updateWeight(criterion.id, event.target.value)}
                   aria-invalid={Boolean(result.errors[criterion.id])}
@@ -79,14 +98,16 @@ export default function WeightPage() {
           ))}
         </div>
 
-        <div className="criteria-actions">
-          <Button variant="secondary" type="button" onClick={resetWeights}>
-            Reset ke default
-          </Button>
-          <Button type="submit" disabled={!result.valid}>
-            Simpan Bobot
-          </Button>
-        </div>
+        {canManageWeights && (
+          <div className="criteria-actions">
+            <Button variant="secondary" type="button" onClick={resetWeights}>
+              Reset ke default
+            </Button>
+            <Button type="submit" disabled={!result.valid}>
+              Simpan Bobot
+            </Button>
+          </div>
+        )}
       </form>
     </Card>
   )

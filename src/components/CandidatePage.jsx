@@ -14,7 +14,9 @@ const emptyDraft = {
 }
 
 export default function CandidatePage({ onOpenCriteria }) {
-  const { state, setState, resetToSampleData } = useAppState()
+  const { state, setState, resetToSampleData, can, recordAudit } = useAppState()
+  const canEdit = can('edit_alternatives')
+  const canDelete = can('delete_alternatives')
   const [search, setSearch] = useState('')
   const [sortAscending, setSortAscending] = useState(true)
   const [editing, setEditing] = useState(null)
@@ -104,6 +106,11 @@ export default function CandidatePage({ onOpenCriteria }) {
       }
     })
     invalidateAnalysisSnapshot()
+    recordAudit({
+      action: wasEditing ? 'Ubah Kandidat' : 'Tambah Kandidat',
+      module: 'Kandidat',
+      details: `${wasEditing ? 'Memperbarui' : 'Menambahkan'} lokasi ${candidate.name} (${candidate.district || '-'}).`,
+    })
     setEditing(null)
     setCreateOpen(false)
     setDraft(emptyDraft)
@@ -112,11 +119,17 @@ export default function CandidatePage({ onOpenCriteria }) {
   }
 
   const confirmDelete = () => {
+    const deletedName = deleteTarget?.name
     setState((current) => ({
       ...current,
       alternatives: current.alternatives.filter((alternative) => alternative.id !== deleteTarget.id),
     }))
     invalidateAnalysisSnapshot()
+    recordAudit({
+      action: 'Hapus Kandidat',
+      module: 'Kandidat',
+      details: `Menghapus lokasi kandidat ${deletedName}.`,
+    })
     setDeleteTarget(null)
     setNotice('Kandidat berhasil dihapus.')
   }
@@ -137,7 +150,11 @@ export default function CandidatePage({ onOpenCriteria }) {
         <Button variant="secondary" type="button" onClick={() => setSortAscending((value) => !value)}>
           Urut {sortAscending ? 'A–Z' : 'Z–A'}
         </Button>
-        <Button type="button" onClick={openCreate}>Tambah Kandidat</Button>
+        {canEdit ? (
+          <Button type="button" onClick={openCreate}>Tambah Kandidat</Button>
+        ) : (
+          <Badge tone="neutral">Mode Lihat (Read-only)</Badge>
+        )}
       </div>
 
       {notice && <Toast>{notice}</Toast>}
@@ -188,8 +205,12 @@ export default function CandidatePage({ onOpenCriteria }) {
                       <td>
                         <div className="row-actions">
                           <button type="button" onClick={() => setDetailTarget(alternative)}>Detail</button>
-                          <button type="button" onClick={() => openEdit(alternative)}>Edit</button>
-                          <button type="button" className="danger-link" onClick={() => setDeleteTarget(alternative)}>Hapus</button>
+                          {canEdit && <button type="button" onClick={() => openEdit(alternative)}>Edit</button>}
+                          {canDelete && (
+                            <button type="button" className="danger-link" onClick={() => setDeleteTarget(alternative)}>
+                              Hapus
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -201,9 +222,11 @@ export default function CandidatePage({ onOpenCriteria }) {
         </Card>
       )}
 
-      <div className="page-actions">
-        <Button variant="secondary" onClick={() => setResetOpen(true)}>Reset data contoh</Button>
-      </div>
+      {canEdit && (
+        <div className="page-actions">
+          <Button variant="secondary" onClick={() => setResetOpen(true)}>Reset data contoh</Button>
+        </div>
+      )}
 
       <Modal open={formOpen} title={editing ? 'Edit Kandidat' : 'Tambah Kandidat'} onClose={() => {
         setEditing(null)
@@ -280,6 +303,11 @@ export default function CandidatePage({ onOpenCriteria }) {
           <Button variant="secondary" onClick={() => setResetOpen(false)}>Batal</Button>
           <Button onClick={() => {
             resetToSampleData()
+            recordAudit({
+              action: 'Reset Data Contoh',
+              module: 'Kandidat',
+              details: 'Data kandidat dikembalikan ke dataset simulasi awal.',
+            })
             setResetOpen(false)
             setNotice('Data simulasi berhasil dipulihkan.')
           }}>Reset</Button>

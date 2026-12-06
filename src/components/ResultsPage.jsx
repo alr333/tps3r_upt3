@@ -11,7 +11,7 @@ import { exportResultsToExcel } from '../data/reportExport.js'
 import { buildRecommendation } from '../data/recommendation.js'
 
 export default function ResultsPage() {
-  const { state } = useAppState()
+  const { state, criteriaDefs } = useAppState()
   const [detail, setDetail] = useState(null)
   const snapshot = loadAnalysisSnapshot()
   const result = snapshot?.result
@@ -31,7 +31,8 @@ export default function ResultsPage() {
 
   const snapshotOutdated =
     JSON.stringify(snapshot.alternatives) !== JSON.stringify(state.alternatives) ||
-    JSON.stringify(snapshot.weights) !== JSON.stringify(state.weights)
+    JSON.stringify(snapshot.weights) !== JSON.stringify(state.weights) ||
+    (snapshot.criteria && JSON.stringify(snapshot.criteria) !== JSON.stringify(criteriaDefs))
 
   const chartData = result.ranking.map((item) => ({
     name: item.name,

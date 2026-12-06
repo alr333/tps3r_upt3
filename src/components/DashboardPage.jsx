@@ -7,7 +7,7 @@ import { getDatasetStatus, loadAnalysisSnapshot } from '../data/localStorage.js'
 import { buildRecommendation } from '../data/recommendation.js'
 
 export default function DashboardPage({ onOpenAnalysis }) {
-  const { state } = useAppState()
+  const { state, can, systemSettings } = useAppState()
   const status = getDatasetStatus(state)
   const snapshot = loadAnalysisSnapshot()
   const snapshotOutdated = snapshot && (
@@ -27,6 +27,12 @@ export default function DashboardPage({ onOpenAnalysis }) {
 
   return (
     <>
+      {systemSettings.announcement && (
+        <Card className="system-announcement">
+          <Badge tone="warning">Info Sistem</Badge>
+          <span>{systemSettings.announcement}</span>
+        </Card>
+      )}
       <div className="kpi-grid">
         <Card className="kpi-card">
           <span>Jumlah alternatif</span>
@@ -80,7 +86,7 @@ export default function DashboardPage({ onOpenAnalysis }) {
           ) : (
             <div className="dashboard-empty">
               <p>Belum ada hasil TOPSIS untuk divisualkan.</p>
-              <Button onClick={onOpenAnalysis}>Buka Analisis TOPSIS</Button>
+              {can('run_topsis') && <Button onClick={onOpenAnalysis}>Buka Analisis TOPSIS</Button>}
             </div>
           )}
         </Card>

@@ -6,6 +6,11 @@ export const STORAGE_KEYS = {
   state: 'tps3r.site-intelligence.state.v1',
   snapshot: 'tps3r.site-intelligence.analysis.v1',
   auth: 'tps3r.site-intelligence.auth.v1',
+  users: 'tps3r.site-intelligence.users.v1',
+  roles: 'tps3r.site-intelligence.roles.v1',
+  auditLogs: 'tps3r.site-intelligence.audit.v1',
+  systemSettings: 'tps3r.site-intelligence.settings.v1',
+  criteria: 'tps3r.site-intelligence.criteria.v1',
 }
 
 export const DATA_VERSION = datasetMeta.version

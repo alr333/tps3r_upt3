@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { Badge, Button, Card, EmptyState, Toast } from './shared.jsx'
 import { useAppState } from '../data/AppStateContext.jsx'
-import { criteria } from '../data/seedAlternatives.js'
 import { normalizeAlternative, validateAlternative } from '../data/dataModel.js'
 import { invalidateAnalysisSnapshot } from '../data/localStorage.js'
 
@@ -16,7 +15,8 @@ const criterionHelp = {
 }
 
 export default function CriteriaPage({ selectedCandidateId, onSelectionHandled }) {
-  const { state, setState } = useAppState()
+  const { state, setState, criteriaDefs, can, recordAudit } = useAppState()
+  const canEdit = can('edit_criteria_scores')
   const [candidateId, setCandidateId] = useState(selectedCandidateId || state.alternatives[0]?.id || '')
   const [draft, setDraft] = useState({})
   const [errors, setErrors] = useState({})
@@ -83,6 +83,11 @@ export default function CriteriaPage({ selectedCandidateId, onSelectionHandled }
       ),
     }))
     invalidateAnalysisSnapshot()
+    recordAudit({
+      action: 'Simpan Penilaian Kriteria',
+      module: 'Penilaian',
+      details: `Memperbarui nilai C1–C5 untuk ${candidate?.name || candidateId}.`,
+    })
     setErrors({})
     setNotice('Penilaian kriteria berhasil disimpan.')
   }
@@ -100,13 +105,18 @@ export default function CriteriaPage({ selectedCandidateId, onSelectionHandled }
             ))}
           </select>
         </label>
+        {!canEdit && (
+          <div className="role-readonly-note">
+            <Badge tone="neutral">Mode Lihat (Read-only)</Badge>
+          </div>
+        )}
       </Card>
 
       <Card className="criteria-form-card">
         {notice && <Toast>{notice}</Toast>}
         <form onSubmit={saveCriteria}>
           <div className="criteria-grid">
-            {criteria.map((criterion) => {
+            {criteriaDefs.map((criterion) => {
               const ordinal = ['C3', 'C4', 'C5'].includes(criterion.id)
               return (
                 <div className="criteria-field" key={criterion.id}>
@@ -130,6 +140,7 @@ export default function CriteriaPage({ selectedCandidateId, onSelectionHandled }
                               type="radio"
                               name={criterion.id}
                               value={value}
+                              disabled={!canEdit}
                               checked={Number(draft[criterion.id]) === value}
                               onChange={() => updateValue(criterion.id, value)}
                             />
@@ -146,6 +157,7 @@ export default function CriteriaPage({ selectedCandidateId, onSelectionHandled }
                           type="number"
                           min="0"
                           step="0.01"
+                          disabled={!canEdit}
                           value={draft[criterion.id] ?? ''}
                           onChange={(event) => updateValue(criterion.id, event.target.value)}
                           aria-invalid={Boolean(errors[criterion.id])}
@@ -161,14 +173,16 @@ export default function CriteriaPage({ selectedCandidateId, onSelectionHandled }
               )
             })}
           </div>
-          <div className="criteria-actions">
-            <Button variant="secondary" type="button" onClick={() => {
-              setDraft(candidate ? normalizeAlternative(candidate).criteriaValues : {})
-              setErrors({})
-              setNotice('')
-            }}>Batal</Button>
-            <Button type="submit">Simpan Penilaian</Button>
-          </div>
+          {canEdit && (
+            <div className="criteria-actions">
+              <Button variant="secondary" type="button" onClick={() => {
+                setDraft(candidate ? normalizeAlternative(candidate).criteriaValues : {})
+                setErrors({})
+                setNotice('')
+              }}>Batal</Button>
+              <Button type="submit">Simpan Penilaian</Button>
+            </div>
+          )}
         </form>
       </Card>
     </div>

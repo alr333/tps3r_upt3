@@ -7,16 +7,17 @@ import { useAppState } from '../data/AppStateContext.jsx'
 import { calculateTopsis } from '../data/topsis.js'
 import { saveAnalysisSnapshot } from '../data/localStorage.js'
 import { CRITERIA_CODES } from '../data/dataModel.js'
-import { criteria } from '../data/seedAlternatives.js'
 
 export default function AnalysisPage({ onCalculated }) {
-  const { state } = useAppState()
+  const { state, criteriaDefs, can, recordAudit } = useAppState()
+  const canRunTopsis = can('run_topsis')
   const [notice, setNotice] = useState('')
   const [errors, setErrors] = useState(null)
   const [result, setResult] = useState(null)
 
   const runCalculation = () => {
-    const calculation = calculateTopsis(state.alternatives, state.weights)
+    if (!canRunTopsis) return
+    const calculation = calculateTopsis(state.alternatives, state.weights, criteriaDefs)
     if (!calculation.valid) {
       setErrors(calculation.errors)
       setResult(null)
@@ -28,9 +29,15 @@ export default function AnalysisPage({ onCalculated }) {
       calculatedAt: new Date().toISOString(),
       alternatives: state.alternatives,
       weights: state.weights,
+      criteria: criteriaDefs,
       result: calculation,
     }
     saveAnalysisSnapshot(snapshot)
+    recordAudit({
+      action: 'Jalankan Analisis TOPSIS',
+      module: 'TOPSIS',
+      details: `Perhitungan TOPSIS dijalankan pada ${state.alternatives.length} kandidat; peringkat #1: ${calculation.ranking[0]?.name || '-'}.`,
+    })
     setErrors(null)
     setResult(calculation)
     setNotice('Analisis TOPSIS berhasil dihitung.')
@@ -67,10 +74,16 @@ export default function AnalysisPage({ onCalculated }) {
             <span className="criterion-code">TOPSIS</span>
             <h2>Siap menjalankan perhitungan</h2>
           </div>
-          <Button type="button" onClick={runCalculation}>
+          <Button type="button" onClick={runCalculation} disabled={!canRunTopsis}>
             <Play size={16} aria-hidden="true" /> Mulai Perhitungan
           </Button>
         </div>
+        {!canRunTopsis && (
+          <div className="role-readonly-banner">
+            <Badge tone="neutral">Mode Lihat</Badge>
+            <span>Role Anda tidak memiliki izin menjalankan perhitungan TOPSIS.</span>
+          </div>
+        )}
         <div className="calculation-steps">
           {['Matriks keputusan', 'Normalisasi vektor', 'Matriks terbobot', 'Solusi ideal', 'Jarak Euclidean', 'Nilai preferensi'].map((step, index) => (
             <div className="calculation-step" key={step}>
@@ -96,7 +109,7 @@ export default function AnalysisPage({ onCalculated }) {
             </table>
           </div>
           <div className="stage-grid">
-            {criteria.map((criterion) => (
+            {criteriaDefs.map((criterion) => (
               <div key={criterion.id} className="stage-item">
                 <strong>{criterion.id}</strong>
                 <span>A+ {result.idealPositive[criterion.id].toFixed(4)}</span>
